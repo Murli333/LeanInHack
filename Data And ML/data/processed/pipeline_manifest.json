@@ -1,14 +1,16 @@
 {
     "dataset_version": "2.1.0",
-    "generated_timestamp": "2026-12-08T14:26:49.636131+00:00",
+    "generated_timestamp": "2026-12-08T15:00:24.758820+00:00",
     "random_seed": 42,
     "text_dataset": {
-        "total_records": 5259,
-        "scam_records": 696,
-        "ham_records": 4563,
-        "scam_ratio": 0.1323,
+        "total_records": 8064,
+        "scam_records": 2065,
+        "ham_records": 5999,
+        "scam_ratio": 0.2561,
         "sources_breakdown": {
             "uci_sms": 5160,
+            "india_telecom_sms": 2062,
+            "india_cyber_scam_hinglish": 743,
             "indian_scam_curated": 36,
             "indian_ham_curated": 29,
             "global_scam_curated": 18,

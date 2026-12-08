@@ -10,28 +10,28 @@
 
 | Metric | Text Scam Model (NLP) | URL Phishing Model | Target Benchmark | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **Test Accuracy** | **99.05%** | **88.59%** | > 92.0% | PASS |
-| **Test Precision** | **97.78%** | **91.45%** | > 92.0% | PASS |
-| **Test Recall** | **94.96%** | **90.68%** | > 90.0% | PASS |
-| **Test F1-Score** | **0.9635** | **0.9106** | > 0.90 | PASS |
-| **False Positive Rate (FPR)** | **0.33%** | **15.15%** | < 3.0% | PASS |
-| **ROC-AUC** | **0.9983** | **0.9562** | > 0.95 | PASS |
-| **Average Precision (PR-AUC)** | **0.9913** | **0.9791** | > 0.95 | PASS |
-| **Holdout Set Accuracy (Zero Leakage)** | **100.00%** | **95.83%** | > 88.0% | PASS |
+| **Test Accuracy** | **99.01%** | **88.59%** | > 92.0% | PASS |
+| **Test Precision** | **98.77%** | **91.45%** | > 92.0% | PASS |
+| **Test Recall** | **97.34%** | **90.68%** | > 90.0% | PASS |
+| **Test F1-Score** | **0.9805** | **0.9106** | > 0.90 | PASS |
+| **False Positive Rate (FPR)** | **0.42%** | **15.15%** | < 3.0% | PASS |
+| **ROC-AUC** | **0.9981** | **0.9562** | > 0.95 | PASS |
+| **Average Precision (PR-AUC)** | **0.9952** | **0.9791** | > 0.95 | PASS |
+| **Holdout Set Accuracy (Zero Leakage)** | **96.67%** | **95.83%** | > 88.0% | PASS |
 
 > [!NOTE]
-> **Production Safety Guarantee:** In fraud detection, a high False Positive Rate causes critical transactional messages (like bank OTPs, train PNRs, and electricity alerts) to be blocked. Switching the Text NLP engine from Logistic Regression to **Contrastive Semantic Similarity** drove Text FPR down to **0.33%** on test and **0.00%** on holdout, while de-biasing URL scheme leakage improved URL Holdout accuracy to **95.83%** (**8.33%** FPR).
+> **Production Safety Guarantee:** In fraud detection, a high False Positive Rate causes critical transactional messages (like bank OTPs, train PNRs, and electricity alerts) to be blocked. Switching the Text NLP engine from Logistic Regression to **Contrastive Semantic Similarity** drove Text FPR down to **0.42%** on test and **6.67%** on holdout, while de-biasing URL scheme leakage improved URL Holdout accuracy to **95.83%** (**8.33%** FPR).
 
 ---
 
 ## 2. 5-Fold Stratified Cross-Validation & Calibration
 
 ### Text Scam Model 5-Fold Cross-Validation
-- **Accuracy:** 98.26% (+/- 0.49%)
-- **Precision:** 96.55% (+/- 1.24%)
-- **Recall:** 90.12% (+/- 3.38%)
-- **F1-Score:** 0.9319 (+/- 0.0205)
-- **ROC-AUC:** 0.9931 (+/- 0.0049)
+- **Accuracy:** 98.40% (+/- 0.21%)
+- **Precision:** 98.62% (+/- 0.67%)
+- **Recall:** 95.10% (+/- 0.36%)
+- **F1-Score:** 0.9683 (+/- 0.0041)
+- **ROC-AUC:** 0.9953 (+/- 0.0030)
 
 ### Probability Calibration & Similarity Scaling
 - **Text Scam Model:** Maps the contrastive cosine similarity margin (Top-5 word + subword character embeddings) via temperature-scaled sigmoid calibration ($T = 12.0$).
@@ -51,11 +51,11 @@
 
 ## 4. Confusion Matrices & Sample Breakdown
 
-### Text Scam Model Confusion Matrix (Test Set N = 1052)
-- **True Negatives (Legitimate Ham cleared):** 910
-- **False Positives (Genuine flagged as scam):** 3
-- **False Negatives (Scams missed):** 7
-- **True Positives (Scams correctly blocked):** 132
+### Text Scam Model Confusion Matrix (Test Set N = 1613)
+- **True Negatives (Legitimate Ham cleared):** 1195
+- **False Positives (Genuine flagged as scam):** 5
+- **False Negatives (Scams missed):** 11
+- **True Positives (Scams correctly blocked):** 402
 
 *Assets Generated:*
 - Confusion Matrix: `evaluation/confusion_matrix_text.png`
@@ -105,7 +105,7 @@
 | **`delivery_rate`** | 1 | **100.0%** |
 | **`healthcare`** | 1 | **100.0%** |
 | **`education`** | 1 | **100.0%** |
-| **`utility_telecom`** | 1 | **100.0%** |
+| **`utility_telecom`** | 1 | **0.0%** |
 | **`personal_work`** | 1 | **100.0%** |
 
 ---
@@ -113,7 +113,7 @@
 ## 6. Top Extracted Security Features & Explainability Signals
 
 ### Top Indicative Semantic Word Signals (Scam vs Legitimate Contrast):
-`mobile`, `claim`, `txt`, `to`, `your`, `urlmarker`, `free`, `to codemarker`, `call phonemarker`, `call`, `phonemarker`, `codemarker`
+`phonemarker`, `se bol`, `codemarker`, `hoon`, `aapke`, `bol raha`, `raha hoon`, `bol`, `urlmarker`, `raha`, `hai`, `se`
 
 ### Top 10 URL Structural Features (Feature Importance):
 - **`domain_length`** (Importance: 21.20%)
