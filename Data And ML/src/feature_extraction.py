@@ -44,13 +44,16 @@ SENSITIVE_KEYWORDS = [
 # Official trusted domains mapping (whitelist to protect genuine services from false positives)
 OFFICIAL_TRUSTED_DOMAINS = {
     'sbi.co.in', 'onlinesbi.sbi', 'onlinesbi.com', 'hdfcbank.com', 
-    'icicibank.com', 'axisbank.com', 'paytm.com', 'phonepe.com', 
+    'icicibank.com', 'axisbank.com', 'kotak.com', 'pnbindia.in',
+    'paytm.com', 'phonepe.com', 'npci.org.in',
     'google.com', 'google.co.in', 'gmail.com', 'microsoft.com', 
     'apple.com', 'amazon.in', 'amazon.com', 'flipkart.com', 
-    'netflix.com', 'incometax.gov.in', 'uidai.gov.in', 
+    'netflix.com', 'paypal.com', 'incometax.gov.in', 'uidai.gov.in', 
     'cybercrime.gov.in', 'digilocker.gov.in', 'irctc.co.in',
-    'parivahan.gov.in', 'tatapower.com', 'bsesdelhi.com', 'rbi.org.in',
-    'swiggy.com', 'zomato.com', 'airtel.in', 'jio.com', 'delhipolice.nic.in',
+    'parivahan.gov.in', 'gst.gov.in', 'epfindia.gov.in', 'india.gov.in',
+    'passportindia.gov.in', 'tatapower.com', 'bsesdelhi.com', 'rbi.org.in',
+    'sebi.gov.in', 'swiggy.com', 'zomato.com', 'airtel.in', 'jio.com',
+    'delhipolice.nic.in', 'usps.com', 'fedex.com', 'ups.com', 'irs.gov',
     'github.com', 'wikipedia.org', 'stackoverflow.com', 'example.com', 'example.org', 'example.net'
 }
 

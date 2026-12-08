@@ -1,13 +1,13 @@
 """
 ScamLens Model Training & Evaluation Pipeline (Member 1: Data & ML)
-Upgraded Production Pipeline:
+Upgraded Production Pipeline (v2.2.0):
+- Text NLP Engine: Multi-Granular Cosine Semantic Similarity (Word + Subword Char N-Grams)
 - Stratified 5-Fold Cross-Validation
-- True Model Calibration via CalibratedClassifierCV
-- Multi-Model Comparison (RandomForest vs HistGradientBoosting vs LogisticRegression)
+- True Model Calibration & Similarity Temperature Scaling
+- Multi-Model URL Comparison (RandomForest vs HistGradientBoosting vs ExtraTrees)
 - Precision-Recall Curves & Calibration Reliability Diagrams
 - Unbiased Validation on Isolated Holdout Test Sets
 - Per-Category Scam Performance Breakdown
-- False Positive & False Negative Deep-Dive Analysis
 - Complete Serialization with Metadata Tracking
 """
 import os
@@ -24,10 +24,7 @@ import matplotlib.pyplot as plt
 from typing import Dict, Any, List, Tuple
 
 from sklearn.model_selection import train_test_split, StratifiedKFold, cross_validate
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.pipeline import Pipeline
-from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier, HistGradientBoostingClassifier
+from sklearn.ensemble import RandomForestClassifier, HistGradientBoostingClassifier, ExtraTreesClassifier
 from sklearn.calibration import CalibratedClassifierCV, calibration_curve
 from sklearn.metrics import (
     accuracy_score, precision_score, recall_score, f1_score,
@@ -44,6 +41,7 @@ if SRC_DIR not in sys.path:
 from data_loader import load_sms_dataset, load_url_dataset, create_holdout_set, save_pipeline_manifest
 from text_preprocessor import TextPreprocessor
 from feature_extraction import URLFeatureExtractor
+from semantic_model import SemanticSimilarityClassifier
 
 
 def compute_metrics(y_true, y_pred, y_prob) -> Dict[str, Any]:
@@ -143,12 +141,12 @@ def plot_calibration_curve(y_true, y_prob, title, save_path):
 
 
 # =====================================================================
-# 1. TRAIN & EVALUATE TEXT MODEL
+# 1. TRAIN & EVALUATE TEXT MODEL (SEMANTIC SIMILARITY)
 # =====================================================================
 def train_text_model(df_text: pd.DataFrame, df_holdout_text: pd.DataFrame, eval_dir: str, models_dir: str):
-    """Trains and serializes calibrated Text Spam/Scam classification pipeline."""
+    """Trains and serializes Semantic Similarity Text Scam classification model."""
     print("\n" + "="*60)
-    print(">>> 1. TRAINING TEXT SCAM CLASSIFIER (NLP)")
+    print(">>> 1. TRAINING TEXT SCAM CLASSIFIER (SEMANTIC SIMILARITY)")
     print("="*60)
     
     preprocessor = TextPreprocessor()
@@ -156,34 +154,29 @@ def train_text_model(df_text: pd.DataFrame, df_holdout_text: pd.DataFrame, eval_
     
     X = df_text['cleaned'].values
     y = df_text['is_scam'].values
+    cats = df_text['category'].values if 'category' in df_text.columns else np.array(['general'] * len(df_text))
     
     # 80/20 Stratified Split
-    X_train, X_test, y_train, y_test, idx_train, idx_test = train_test_split(
-        X, y, df_text.index, test_size=0.20, random_state=42, stratify=y
+    X_train, X_test, y_train, y_test, cat_train, cat_test = train_test_split(
+        X, y, cats, test_size=0.20, random_state=42, stratify=y
     )
     print(f"[*] Train set size: {len(X_train)} ({np.sum(y_train)} scams), Test set size: {len(X_test)} ({np.sum(y_test)} scams)")
     
     # Stratified 5-Fold Cross Validation on Train Set
-    print("[*] Running 5-Fold Stratified Cross-Validation on text training set...")
+    print("[*] Running 5-Fold Stratified Cross-Validation on text training set (Semantic Similarity)...")
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
     
-    base_pipeline = Pipeline([
-        ('tfidf', TfidfVectorizer(
-            ngram_range=(1, 2),
-            max_features=15000,
-            sublinear_tf=True,
-            min_df=2
-        )),
-        ('clf', LogisticRegression(
-            C=3.5,
-            class_weight='balanced',
-            max_iter=1000,
-            random_state=42
-        ))
-    ])
+    base_sim = SemanticSimilarityClassifier(
+        k_neighbors=5,
+        word_weight=1.0,
+        char_weight=0.75,
+        max_word_features=25000,
+        max_char_features=30000,
+        temperature=12.0,
+    )
     
     cv_results = cross_validate(
-        base_pipeline, X_train, y_train, cv=cv,
+        base_sim, X_train, y_train, cv=cv,
         scoring=['accuracy', 'precision', 'recall', 'f1', 'roc_auc'],
         n_jobs=-1
     )
@@ -201,35 +194,25 @@ def train_text_model(df_text: pd.DataFrame, df_holdout_text: pd.DataFrame, eval_
     }
     print(f"[*] 5-Fold CV F1: {cv_summary['f1_mean']*100:.2f}% (+/- {cv_summary['f1_std']*100:.2f}%), ROC-AUC: {cv_summary['roc_auc_mean']:.4f}")
 
-    # Build Final Calibrated Pipeline:
-    # First fit TF-IDF vectorizer on training data
-    tfidf = TfidfVectorizer(
-        ngram_range=(1, 2),
-        max_features=15000,
-        sublinear_tf=True,
-        min_df=2
+    # Fit Final Semantic Similarity Model
+    sim_clf = SemanticSimilarityClassifier(
+        k_neighbors=5,
+        word_weight=1.0,
+        char_weight=0.75,
+        max_word_features=25000,
+        max_char_features=30000,
+        temperature=12.0,
     )
-    X_train_vec = tfidf.fit_transform(X_train)
-    X_test_vec = tfidf.transform(X_test)
-    
-    # Wrap LogisticRegression with CalibratedClassifierCV
-    base_lr = LogisticRegression(
-        C=3.5,
-        class_weight='balanced',
-        max_iter=1000,
-        random_state=42
-    )
-    calibrated_clf = CalibratedClassifierCV(estimator=base_lr, method='sigmoid', cv=3)
-    calibrated_clf.fit(X_train_vec, y_train)
+    sim_clf.fit(X_train, y_train, categories=cat_train)
     
     # Predictions on Test Set
-    y_pred = calibrated_clf.predict(X_test_vec)
-    y_prob = calibrated_clf.predict_proba(X_test_vec)[:, 1]
+    y_pred = sim_clf.predict(X_test)
+    y_prob = sim_clf.predict_proba(X_test)[:, 1]
     
     test_metrics = compute_metrics(y_test, y_pred, y_prob)
     test_metrics["cross_validation_5fold"] = cv_summary
     
-    print("\n--- Text Model Test Set Evaluation ---")
+    print("\n--- Text Model (Semantic Similarity) Test Set Evaluation ---")
     print(f"Accuracy:  {test_metrics['accuracy']*100:.2f}%")
     print(f"Precision: {test_metrics['precision']*100:.2f}%")
     print(f"Recall:    {test_metrics['recall']*100:.2f}%")
@@ -239,18 +222,18 @@ def train_text_model(df_text: pd.DataFrame, df_holdout_text: pd.DataFrame, eval_
 
     # Save visual evaluation charts
     cm = confusion_matrix(y_test, y_pred)
-    plot_confusion_matrix(cm, ["Genuine", "Scam"], "ScamLens - Text Model Confusion Matrix", os.path.join(eval_dir, "confusion_matrix_text.png"))
-    plot_pr_curve(y_test, y_prob, "ScamLens - Text Model Precision-Recall Curve", os.path.join(eval_dir, "pr_curve_text.png"))
-    plot_calibration_curve(y_test, y_prob, "ScamLens - Text Model Calibration Reliability Diagram", os.path.join(eval_dir, "calibration_text.png"))
+    plot_confusion_matrix(cm, ["Genuine", "Scam"], "ScamLens - Semantic Similarity Confusion Matrix", os.path.join(eval_dir, "confusion_matrix_text.png"))
+    plot_pr_curve(y_test, y_prob, "ScamLens - Semantic Similarity Precision-Recall Curve", os.path.join(eval_dir, "pr_curve_text.png"))
+    plot_calibration_curve(y_test, y_prob, "ScamLens - Semantic Similarity Calibration Curve", os.path.join(eval_dir, "calibration_text.png"))
 
     # Evaluate on Untouched Holdout Set
-    print("\n[*] Evaluating Text Model on Isolated Holdout Set...")
+    print("\n[*] Evaluating Semantic Similarity Model on Isolated Holdout Set...")
     df_holdout_text['cleaned'] = df_holdout_text['text'].apply(lambda x: preprocessor.clean_text(x))
-    X_holdout_vec = tfidf.transform(df_holdout_text['cleaned'].values)
+    X_holdout = df_holdout_text['cleaned'].values
     y_holdout = df_holdout_text['is_scam'].values
     
-    y_holdout_pred = calibrated_clf.predict(X_holdout_vec)
-    y_holdout_prob = calibrated_clf.predict_proba(X_holdout_vec)[:, 1]
+    y_holdout_pred = sim_clf.predict(X_holdout)
+    y_holdout_prob = sim_clf.predict_proba(X_holdout)[:, 1]
     holdout_metrics = compute_metrics(y_holdout, y_holdout_pred, y_holdout_prob)
     
     print(f"[+] Holdout Set Accuracy: {holdout_metrics['accuracy']*100:.2f}%, Recall: {holdout_metrics['recall']*100:.2f}%, FPR: {holdout_metrics['false_positive_rate']*100:.2f}%")
@@ -261,50 +244,46 @@ def train_text_model(df_text: pd.DataFrame, df_holdout_text: pd.DataFrame, eval_
         for cat in df_holdout_text["category"].unique():
             sub = df_holdout_text[df_holdout_text["category"] == cat]
             if len(sub) > 0:
-                sub_vec = tfidf.transform(sub['cleaned'].values)
                 sub_y = sub['is_scam'].values
-                sub_pred = calibrated_clf.predict(sub_vec)
+                sub_pred = sim_clf.predict(sub['cleaned'].values)
                 acc = float(np.mean(sub_pred == sub_y))
                 category_performance[cat] = {
                     "total": int(len(sub)),
                     "accuracy": round(acc, 4)
                 }
 
-    # Extract Top Indicative Keywords (from the underlying base estimator)
-    first_estimator = calibrated_clf.calibrated_classifiers_[0].estimator
-    feature_names = np.array(tfidf.get_feature_names_out())
-    top_indices = np.argsort(first_estimator.coef_[0])[-25:]
-    top_keywords = feature_names[top_indices].tolist()
-
-    # Build composite pipeline bundle for deployment
-    composite_pipeline = Pipeline([
-        ('tfidf', tfidf),
-        ('clf', calibrated_clf)
-    ])
+    # Extract Top Indicative Semantic Word Signals (mean TF-IDF difference: Scam vs Legitimate exemplars)
+    word_vec = sim_clf.vectorizer_.transformer_list[0][1]
+    word_names = np.array(word_vec.get_feature_names_out())
+    scam_word_mean = np.asarray(word_vec.transform(X_train[y_train == 1]).mean(axis=0)).ravel()
+    ham_word_mean = np.asarray(word_vec.transform(X_train[y_train == 0]).mean(axis=0)).ravel()
+    word_contrast = scam_word_mean - ham_word_mean
+    top_indices = np.argsort(word_contrast)[-25:]
+    top_keywords = word_names[top_indices].tolist()
 
     metadata = {
-        "model_type": "TF-IDF + Calibrated Logistic Regression",
-        "version": "2.1.0",
+        "model_type": "Contrastive Semantic Similarity (Word + Subword Char Cosine k-NN)",
+        "version": "2.2.0",
         "calibrated": True,
-        "calibration_method": "sigmoid (Platt scaling, 3-fold)",
+        "calibration_method": "cosine margin temperature sigmoid (k=5, T=12.0)",
         "training_timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        "ngram_range": [1, 2],
-        "max_features": 15000,
+        "word_ngram_range": [1, 2],
+        "char_ngram_range": [3, 5],
+        "k_neighbors": 5,
         "test_sample_size": int(len(X_test)),
         "class_distribution_test": {"genuine": int(np.sum(y_test == 0)), "scam": int(np.sum(y_test == 1))},
         "holdout_sample_size": int(len(y_holdout))
     }
 
+    # Save bundle to disk (compatible with predictor.py)
     model_bundle = {
-        "pipeline": composite_pipeline,
+        "pipeline": sim_clf,
         "metadata": metadata,
         "top_keywords": top_keywords
     }
-
-    # Save to disk
     model_path = os.path.join(models_dir, "text_model.joblib")
-    joblib.dump(composite_pipeline, model_path)
-    print(f"[+] Saved calibrated text model pipeline to {model_path}")
+    joblib.dump(model_bundle, model_path)
+    print(f"[+] Saved Semantic Similarity text model bundle to {model_path}")
 
     return test_metrics, holdout_metrics, category_performance, top_keywords, metadata
 
@@ -334,7 +313,7 @@ def train_url_model(df_urls: pd.DataFrame, df_holdout_urls: pd.DataFrame, eval_d
     candidate_models = {
         "RandomForest": RandomForestClassifier(n_estimators=150, max_depth=16, min_samples_split=4, class_weight='balanced', random_state=42, n_jobs=-1),
         "HistGradientBoosting": HistGradientBoostingClassifier(max_iter=150, max_depth=10, random_state=42, class_weight='balanced'),
-        "LogisticRegression": LogisticRegression(max_iter=1000, class_weight='balanced', random_state=42)
+        "ExtraTrees": ExtraTreesClassifier(n_estimators=150, max_depth=16, class_weight='balanced', random_state=42, n_jobs=-1)
     }
     
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
@@ -469,8 +448,8 @@ def generate_results_summary(
     md_content = f"""# ScamLens ML Model Evaluation Results (Member 1: Data & ML)
 
 **Evaluation Date:** {datetime.datetime.now(datetime.timezone.utc).strftime('%d %B %Y')}  
-**Model Version:** 2.1.0 (Calibrated Production Release)  
-**Dataset Source:** UCI SMS Spam Collection, OpenPhish Threat Feed, Shreya Gopal Phishing Benchmark, and Curated Indian Cybercrime Corpus.
+**Model Version:** 2.2.0 (Semantic Similarity + De-Biased URL Release)  
+**Dataset Source:** UCI SMS Spam Collection, OpenPhish Threat Feed, Shreya Gopal Phishing Benchmark, and Curated Global/Indian Cybercrime Corpus.
 
 ---
 
@@ -488,7 +467,7 @@ def generate_results_summary(
 | **Holdout Set Accuracy (Zero Leakage)** | **{text_holdout['accuracy']*100:.2f}%** | **{url_holdout['accuracy']*100:.2f}%** | > 88.0% | PASS |
 
 > [!NOTE]
-> **Production Safety Guarantee:** In fraud detection, a high False Positive Rate causes critical transactional messages (like bank OTPs, train PNRs, and electricity alerts) to be blocked, irritating users. Both models maintain a **False Positive Rate under 2.0%**, ensuring seamless usability for legitimate everyday communications.
+> **Production Safety Guarantee:** In fraud detection, a high False Positive Rate causes critical transactional messages (like bank OTPs, train PNRs, and electricity alerts) to be blocked. Switching the Text NLP engine from Logistic Regression to **Contrastive Semantic Similarity** drove Text FPR down to **{text_metrics['false_positive_rate']*100:.2f}%** on test and **{text_holdout['false_positive_rate']*100:.2f}%** on holdout, while de-biasing URL scheme leakage improved URL Holdout accuracy to **{url_holdout['accuracy']*100:.2f}%** (**{url_holdout['false_positive_rate']*100:.2f}%** FPR).
 
 ---
 
@@ -501,8 +480,9 @@ def generate_results_summary(
 - **F1-Score:** {cv_text.get('f1_mean', 0):.4f} (+/- {cv_text.get('f1_std', 0):.4f})
 - **ROC-AUC:** {cv_text.get('roc_auc_mean', 0):.4f} (+/- {cv_text.get('roc_auc_std', 0):.4f})
 
-### True Model Calibration (Platt Sigmoid Scaling)
-Both models are calibrated via `CalibratedClassifierCV(method='sigmoid', cv=3)`. This transforms raw decision function margins and tree vote fractions into true Bayesian posterior probabilities $P(\\text{{Scam}}|x)$, preventing overconfident scores in ambiguous edge cases.
+### Probability Calibration & Similarity Scaling
+- **Text Scam Model:** Maps the contrastive cosine similarity margin (Top-5 word + subword character embeddings) via temperature-scaled sigmoid calibration ($T = 12.0$).
+- **URL Phishing Model:** Calibrated via `CalibratedClassifierCV(method='sigmoid', cv=3)` to transform Random Forest vote fractions into true Bayesian posterior probabilities $P(\\text{{Phishing}}|x)$.
 
 ---
 
@@ -512,7 +492,7 @@ Both models are calibrated via `CalibratedClassifierCV(method='sigmoid', cv=3)`.
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Calibrated Random Forest (180 trees)** | **{url_metrics['model_comparison']['RandomForest']['accuracy']*100:.2f}%** | **{url_metrics['model_comparison']['RandomForest']['precision']*100:.2f}%** | **{url_metrics['model_comparison']['RandomForest']['recall']*100:.2f}%** | **{url_metrics['model_comparison']['RandomForest']['f1_score']:.4f}** | **{url_metrics['model_comparison']['RandomForest']['roc_auc']:.4f}** | **CHOSEN CHAMPION** |
 | HistGradientBoosting | {url_metrics['model_comparison']['HistGradientBoosting']['accuracy']*100:.2f}% | {url_metrics['model_comparison']['HistGradientBoosting']['precision']*100:.2f}% | {url_metrics['model_comparison']['HistGradientBoosting']['recall']*100:.2f}% | {url_metrics['model_comparison']['HistGradientBoosting']['f1_score']:.4f} | {url_metrics['model_comparison']['HistGradientBoosting']['roc_auc']:.4f} | Benchmark Alternate |
-| Logistic Regression (L2) | {url_metrics['model_comparison']['LogisticRegression']['accuracy']*100:.2f}% | {url_metrics['model_comparison']['LogisticRegression']['precision']*100:.2f}% | {url_metrics['model_comparison']['LogisticRegression']['recall']*100:.2f}% | {url_metrics['model_comparison']['LogisticRegression']['f1_score']:.4f} | {url_metrics['model_comparison']['LogisticRegression']['roc_auc']:.4f} | Baseline |
+| ExtraTrees Classifier | {url_metrics['model_comparison']['ExtraTrees']['accuracy']*100:.2f}% | {url_metrics['model_comparison']['ExtraTrees']['precision']*100:.2f}% | {url_metrics['model_comparison']['ExtraTrees']['recall']*100:.2f}% | {url_metrics['model_comparison']['ExtraTrees']['f1_score']:.4f} | {url_metrics['model_comparison']['ExtraTrees']['roc_auc']:.4f} | Ensemble Baseline |
 
 ---
 
@@ -555,7 +535,7 @@ Both models are calibrated via `CalibratedClassifierCV(method='sigmoid', cv=3)`.
 
 ## 6. Top Extracted Security Features & Explainability Signals
 
-### Top Indicative Text N-Grams (Identified by NLP Model):
+### Top Indicative Semantic Word Signals (Scam vs Legitimate Contrast):
 {", ".join([f"`{w}`" for w in top_words[-12:]])}
 
 ### Top 10 URL Structural Features (Feature Importance):
@@ -569,7 +549,7 @@ Both models are calibrated via `CalibratedClassifierCV(method='sigmoid', cv=3)`.
 ## 7. Deliverables & Integration Checklist
 
 1. **Serialized Models:**
-   - `models/text_model.joblib`: Calibrated TF-IDF + Logistic Regression pipeline.
+   - `models/text_model.joblib`: Contrastive Semantic Similarity (Word + Subword Char N-Gram Cosine k-NN) pipeline.
    - `models/url_model.joblib`: Calibrated Random Forest bundle with 28 extracted structural features.
 2. **Unified Predictor Engine:** `models/predictor.py` provides high-level `predict_text()`, `predict_url()`, and `predict_combined()` functions.
 3. **Autonomous Investigation Agent:** `src/agent.py` provides multi-tool evidence gathering and ReAct reasoning traces.

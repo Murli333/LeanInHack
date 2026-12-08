@@ -9,6 +9,13 @@ import string
 import unicodedata
 from typing import Dict, Any, List
 
+try:
+    from feature_extraction import SUSPICIOUS_TLDS, OFFICIAL_TRUSTED_DOMAINS, SHORTENER_DOMAINS
+except ImportError:
+    SUSPICIOUS_TLDS = {'top', 'xyz', 'click', 'site', 'fit', 'link', 'club', 'work', 'buzz', 'online', 'vip', 'icu', 'pro'}
+    OFFICIAL_TRUSTED_DOMAINS = {'sbi.co.in', 'onlinesbi.sbi', 'hdfcbank.com', 'icicibank.com', 'irctc.co.in', 'uidai.gov.in', 'cybercrime.gov.in', 'incometax.gov.in'}
+    SHORTENER_DOMAINS = {'bit.ly', 'tinyurl.com', 'cutt.ly', 'is.gd', 't.co'}
+
 # Cyrillic and lookalike homoglyphs mapped to ASCII equivalents
 HOMOGLYPH_MAP = {
     'а': 'a', 'А': 'A',
@@ -198,8 +205,26 @@ class TextPreprocessor:
             cleaned = pattern.sub(f' {marker} ', cleaned)
 
         if preserve_signals:
+            # Extract lightweight structural URL domain cues before normalizing URLs to urlmarker
+            domain_cues: List[str] = []
+            for raw_url in self.url_pattern.findall(cleaned):
+                dom = re.sub(r'^https?://', '', raw_url.lower()).split('/')[0].split(':')[0]
+                if any(dom == td or dom.endswith('.' + td) for td in OFFICIAL_TRUSTED_DOMAINS):
+                    domain_cues.append('trusteddomaincue')
+                if dom in SHORTENER_DOMAINS or any(dom.endswith('.' + s) for s in SHORTENER_DOMAINS):
+                    domain_cues.append('shortenercue')
+                parts = [p for p in dom.split('.') if p]
+                if parts:
+                    tld = parts[-1]
+                    if tld in SUSPICIOUS_TLDS:
+                        domain_cues.append('riskytldcue')
+                    elif tld in ('gov', 'edu', 'nic', 'ac') or dom.endswith('.gov.in') or dom.endswith('.nic.in'):
+                        domain_cues.append('govdomaincue')
+
             # Replace URLs with marker
             cleaned = self.url_pattern.sub(' urlmarker ', cleaned)
+            if domain_cues:
+                cleaned = f"{cleaned} {' '.join(domain_cues)}"
             # Replace currency amounts with marker
             cleaned = self.currency_pattern.sub(' currencymarker ', cleaned)
             # Replace phone numbers with marker

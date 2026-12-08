@@ -27,6 +27,7 @@ if SRC_DIR not in sys.path:
     sys.path.insert(0, SRC_DIR)
 
 from text_preprocessor import TextPreprocessor
+from semantic_model import SemanticSimilarityClassifier
 from feature_extraction import (
     URLFeatureExtractor, SUSPICIOUS_TLDS, SENSITIVE_KEYWORDS,
     OFFICIAL_TRUSTED_DOMAINS, SHORTENER_DOMAINS
@@ -166,11 +167,16 @@ class ScamLensPredictor:
         has_fraud_threat = any(term in lower_raw for term in FRAUD_THREAT_PATTERNS)
         
         is_fallback = False
-        # ML Inference or Heuristic Fallback
+        semantic_details = None
+        # ML Inference (Semantic Similarity) or Heuristic Fallback
         if self.text_model is not None:
             try:
-                probs = self.text_model.predict_proba([cleaned])[0]
-                raw_ml_prob = float(probs[1])
+                if hasattr(self.text_model, "explain_single"):
+                    semantic_details = self.text_model.explain_single(cleaned)
+                    raw_ml_prob = float(semantic_details["scam_probability"])
+                else:
+                    probs = self.text_model.predict_proba([cleaned])[0]
+                    raw_ml_prob = float(probs[1])
             except Exception:
                 raw_ml_prob = 0.5
                 is_fallback = True
@@ -190,9 +196,10 @@ class ScamLensPredictor:
         # Check if text contains only markers or numbers without semantic scam context
         raw_words = [w for w in cleaned.split() if w not in [
             'phonemarker', 'codemarker', 'currencymarker', 'urlmarker', 
-            'exclmarker', 'qmarkmarker', 'hindimarker'
+            'exclmarker', 'qmarkmarker', 'hindimarker',
+            'riskytldcue', 'trusteddomaincue', 'govdomaincue', 'shortenercue'
         ]]
-        if not raw_words and not has_fraud_threat:
+        if not raw_words and not has_fraud_threat and 'riskytldcue' not in cleaned:
             # Only phone numbers or numeric codes with no fraud language
             scam_prob = min(scam_prob, 0.45)
             
@@ -244,6 +251,16 @@ class ScamLensPredictor:
             reasons.append("Contains intentionally obfuscated or spaced scam keywords to evade filters.")
             contributing_signals.append("obfuscation_evasion")
 
+        if semantic_details and scam_prob >= 0.45:
+            scam_sim = semantic_details.get("scam_similarity", 0.0)
+            ham_sim = semantic_details.get("legitimate_similarity", 0.0)
+            cat = semantic_details.get("closest_scam_category", "fraud")
+            if scam_sim > ham_sim:
+                reasons.append(
+                    f"High semantic similarity ({scam_sim:.2f} vs {ham_sim:.2f} benign) to verified '{cat}' scam exemplars."
+                )
+                contributing_signals.append("semantic_similarity_match")
+
         if is_fallback:
             reasons.append("[Note: Running in rule-based heuristic fallback mode]")
 
@@ -283,6 +300,7 @@ class ScamLensPredictor:
             "reasons": reasons,
             "detected_keywords": found_keywords,
             "contributing_signals": contributing_signals,
+            "semantic_details": semantic_details,
             "metadata": metadata
         }
 

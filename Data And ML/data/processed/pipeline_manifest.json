@@ -1,30 +1,32 @@
 {
     "dataset_version": "2.1.0",
-    "generated_timestamp": "2026-11-21T18:02:23.062786+00:00",
+    "generated_timestamp": "2026-12-08T14:26:49.636131+00:00",
     "random_seed": 42,
     "text_dataset": {
-        "total_records": 5225,
-        "scam_records": 678,
-        "ham_records": 4547,
-        "scam_ratio": 0.1298,
+        "total_records": 5259,
+        "scam_records": 696,
+        "ham_records": 4563,
+        "scam_ratio": 0.1323,
         "sources_breakdown": {
             "uci_sms": 5160,
             "indian_scam_curated": 36,
-            "indian_ham_curated": 29
+            "indian_ham_curated": 29,
+            "global_scam_curated": 18,
+            "global_ham_curated": 16
         }
     },
     "url_dataset": {
-        "total_records": 4031,
-        "phishing_records": 3697,
-        "legitimate_records": 334,
-        "phishing_ratio": 0.9171,
+        "total_records": 916,
+        "phishing_records": 588,
+        "legitimate_records": 328,
+        "phishing_ratio": 0.6419,
         "sources_breakdown": {
-            "shreya_benchmark": 3556,
             "openphish": 300,
+            "shreya_benchmark": 299,
+            "curated_legitimate": 152,
+            "curated_phishing": 59,
             "synthetic_legitimate": 56,
-            "synthetic_phishing": 50,
-            "curated_phishing": 37,
-            "curated_legitimate": 32
+            "synthetic_phishing": 50
         }
     },
     "preprocessing_pipeline": [

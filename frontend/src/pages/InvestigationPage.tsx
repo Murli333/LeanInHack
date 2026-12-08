@@ -59,7 +59,7 @@ export const InvestigationPage: React.FC = () => {
             {details?.modelScore ?? 88}%
           </div>
           <p className="text-xs text-text-muted">
-            Calibrated Logistic Regression on TF-IDF word/character n-grams.
+            Contrastive Cosine Semantic Similarity on word and subword character embeddings.
           </p>
         </div>
 

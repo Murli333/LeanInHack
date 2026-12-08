@@ -105,8 +105,8 @@ class ScamLensScoringEngine:
     Central Risk Fusion Engine.
 
     Fuses:
-      1. Text ML classifier (TF-IDF + Calibrated Logistic Regression)
-      2. URL ML classifier (24-feature Random Forest)
+      1. Text ML classifier (Contrastive Semantic Similarity — Word + Subword Cosine k-NN)
+      2. URL ML classifier (28-feature Calibrated Random Forest)
       3. Heuristic signal detector (analyze_signals: Indian scam rules)
       4. Phishing blocklist, trusted allowlist, and unknown-domain analysis
       5. OCR screenshot extraction

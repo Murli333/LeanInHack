@@ -5224,3 +5224,37 @@ ham,"Dear Parent, school fees for term 2 have been published on student portal. 
 ham,National Testing Agency (NTA): Admit card for UGC-NET examination has been released on official website nta.ac.in.,0,indian_ham_curated,education
 ham,"Hi Priya, are we meeting at Starbucks Connaught Place at 5 PM today? Let me know if you are running late.",0,indian_ham_curated,personal
 ham,"Papa called, he said we are going to Dadi's place this Sunday morning. Call him back when free.",0,indian_ham_curated,personal
+spam,Highway Toll Agency: Your vehicle has an unpaid toll invoice of $6.99. Settle before midnight to avoid $75 late fee: http://highway-toll-bill.top/pay,1,global_scam_curated,toll_scam
+spam,E-ZPass Services Notice: Final reminder for overdue toll balance. Update billing method here or registration will be suspended: https://ezpass-balance-due.xyz/login,1,global_scam_curated,toll_scam
+spam,FASTag Wallet Suspended: Re-verify your vehicle RC and KYC details immediately to keep highway toll active: http://fastag-kyc-portal.top/rc,1,global_scam_curated,toll_scam
+spam,RTO eChallan Notice: Unpaid red-light camera fine of Rs 1500 pending against your car. Download official challan receipt APK: http://rto-challan-pay.site/receipt.apk,1,global_scam_curated,challan_scam
+spam,Postal Express: Delivery attempt unsuccessful due to missing street number. Confirm your residential address and pay $1.99 redelivery charge: https://postal-redeliver-track.club/addr,1,global_scam_curated,customs_parcel
+spam,Courier Hub Alert: Package held at customs warehouse awaiting verification fee of Rs 390. Complete payment at http://courier-customs-pay.online,1,global_scam_curated,customs_parcel
+spam,We captured compromising footage from your device camera while browsing. Send $500 in crypto within 24 hours or video goes to all email and phone contacts.,1,global_scam_curated,extortion_scam
+spam,Security Warning: I installed remote spyware on your system and recorded private webcam clips. Transfer Bitcoin to wallet immediately to delete files.,1,global_scam_curated,extortion_scam
+spam,VIP Stock Market Signals: Join Sebi-certified analyst WhatsApp channel for 200% guaranteed returns on daily options & pre-IPO allotment.,1,global_scam_curated,investment_scam
+spam,Institutional Block Trading Desk: Open VIP wealth account via Telegram for 400% monthly profit on gold & crypto futures.,1,global_scam_curated,investment_scam
+spam,Apple iCloud Security: Unauthorized sign-in blocked from unknown IP. Confirm Apple ID credentials within 6 hours: http://icloud-account-unlock.xyz/verify,1,global_scam_curated,account_phish
+spam,PayPal Account Restricted: Suspicious transaction flagged. Verify your debit card and billing address immediately: https://paypal-verify-center.club/auth,1,global_scam_curated,account_phish
+spam,Netflix Subscription Hold: Your auto-debit card expired. Update card CVV and billing info within 24 hours: http://netflix-payment-update.site,1,global_scam_curated,account_phish
+spam,UIDAI Aadhaar Alert: Biometric lock triggered due to outdated KYC. Update fingerprint verification at http://uidai-biometric-kyc.top,1,global_scam_curated,fake_kyc
+spam,Aapka bijli connection aaj shaam 8 baje kaat diya jayega. Pichle mahine ka bill update karne ke liye bijli officer 9820112233 par turant call kare.,1,global_scam_curated,hinglish_scam
+spam,Aapka bank khata band hone wala hai. Turant KYC aur PAN card link kare warna netbanking block ho jayegi: http://bank-kyc-hindi.xyz,1,global_scam_curated,hinglish_scam
+spam,"Google Pay Cashback Alert: Rs 1,499 reward unlocked. Accept collect request and enter UPI PIN to credit money into bank account.",1,global_scam_curated,upi_fraud
+spam,"Bhim UPI Bonus: Claim Rs 3,000 festive cashback by approving payment request with your 6-digit UPI PIN: http://bhim-reward-claim.site",1,global_scam_curated,upi_fraud
+ham,Paid Rs 250.00 to Cafe Coffee via PhonePe UPI Transaction ID T2612081422. Bank account updated.,0,global_ham_curated,upi_receipt
+ham,Google Pay: You paid INR 680.00 to Metro Supermarket. UPI Ref No: 432198765432. Check balance in bank app.,0,global_ham_curated,upi_receipt
+ham,Paytm Wallet: Rs 150.00 sent to Ramesh Kirana Store. Transaction successful. Ref 991827364.,0,global_ham_curated,upi_receipt
+ham,USPS Informed Delivery: Package tracking #9205590175547700001234 delivered in mailbox at 11:42 AM. Track details at usps.com.,0,global_ham_curated,postal_tracking
+ham,FedEx Delivery Notification: Shipment #7712908312 has been delivered and signed by Reception. View proof on fedex.com.,0,global_ham_curated,postal_tracking
+ham,FASTag Toll Alert: Rs 110.00 debited at Yamuna Expressway Toll Plaza for vehicle UP16CD5678. Available FASTag balance: Rs 890.00.,0,global_ham_curated,toll_receipt
+ham,NETC FASTag: Toll fee of Rs 65 deducted at Bandra Worli Sea Link on 08-12-26. Current wallet balance Rs 415.20.,0,global_ham_curated,toll_receipt
+ham,Citibank Fraud Alert: Did you attempt a purchase of $412.50 at Target.com on card ending 7712? Reply 1 for YES or 2 for NO.,0,global_ham_curated,bank_fraud_check
+ham,"Kotak Bank Alert: INR 1,420.00 spent on Debit Card XX6102 at BigBasket on 08-Dec-26. Avl Bal: INR 65,410.00. If not you, call 18602662666.",0,global_ham_curated,bank_debit
+ham,Microsoft account security code: 591042. Do not share this verification code with anyone.,0,global_ham_curated,auth_otp
+ham,Apple ID Verification Code is: 823914. Do not share it with anyone.,0,global_ham_curated,auth_otp
+ham,Your Amazon refund of Rs 899.00 for Order #171-8291023 has been processed to your source account and will reflect in 2-3 business days.,0,global_ham_curated,ecommerce_refund
+ham,Vistara: Check-in for UK-955 Delhi to Mumbai is now open. Boarding begins 45 minutes before departure.,0,global_ham_curated,travel_flight
+ham,Mahanagar Gas: Monthly gas bill of Rs 785 for BP No 100293812 is generated. Pay on or before 20-Dec-26 via MGL Connect app.,0,global_ham_curated,utility_bill
+ham,"HDFC Mutual Fund: Your monthly SIP installment of Rs 5,000 in Flexi Cap Fund has been processed on 05-Dec-26.",0,global_ham_curated,finance_sip
+ham,Reminder: Team retrospective meeting at 4:00 PM today via Zoom. Please update your sprint board items beforehand.,0,global_ham_curated,personal_work

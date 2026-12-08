@@ -102,7 +102,7 @@ class ScamInvestigatorAgent:
             raise ToolExecutionError(f"NLP tool returned incomplete schema. Missing: {required_keys - set(res.keys())}")
         return {
             "tool_name": "tool_inspect_nlp_semantics",
-            "provenance": "Calibrated TF-IDF + Logistic Regression Model v2.1",
+            "provenance": "Contrastive Semantic Similarity Engine (Word + Subword Cosine k-NN) v2.2",
             "execution_status": "SUCCESS",
             "output": res
         }

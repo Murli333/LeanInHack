@@ -9,6 +9,7 @@ import csv
 import io
 import json
 import time
+import hashlib
 import requests
 import datetime
 import pandas as pd
@@ -115,6 +116,49 @@ INDIAN_HAM_SAMPLES = [
     ("ham", "National Testing Agency (NTA): Admit card for UGC-NET examination has been released on official website nta.ac.in.", "education"),
     ("ham", "Hi Priya, are we meeting at Starbucks Connaught Place at 5 PM today? Let me know if you are running late.", "personal"),
     ("ham", "Papa called, he said we are going to Dadi's place this Sunday morning. Call him back when free.", "personal")
+]
+
+# =====================================================================
+# 2B. GLOBAL & MODERN SEMANTIC PROTOTYPE CORPUS (2025-2026 PATTERNS)
+# =====================================================================
+GLOBAL_SCAM_SAMPLES = [
+    ("spam", "Highway Toll Agency: Your vehicle has an unpaid toll invoice of $6.99. Settle before midnight to avoid $75 late fee: http://highway-toll-bill.top/pay", "toll_scam"),
+    ("spam", "E-ZPass Services Notice: Final reminder for overdue toll balance. Update billing method here or registration will be suspended: https://ezpass-balance-due.xyz/login", "toll_scam"),
+    ("spam", "FASTag Wallet Suspended: Re-verify your vehicle RC and KYC details immediately to keep highway toll active: http://fastag-kyc-portal.top/rc", "toll_scam"),
+    ("spam", "RTO eChallan Notice: Unpaid red-light camera fine of Rs 1500 pending against your car. Download official challan receipt APK: http://rto-challan-pay.site/receipt.apk", "challan_scam"),
+    ("spam", "Postal Express: Delivery attempt unsuccessful due to missing street number. Confirm your residential address and pay $1.99 redelivery charge: https://postal-redeliver-track.club/addr", "customs_parcel"),
+    ("spam", "Courier Hub Alert: Package held at customs warehouse awaiting verification fee of Rs 390. Complete payment at http://courier-customs-pay.online", "customs_parcel"),
+    ("spam", "We captured compromising footage from your device camera while browsing. Send $500 in crypto within 24 hours or video goes to all email and phone contacts.", "extortion_scam"),
+    ("spam", "Security Warning: I installed remote spyware on your system and recorded private webcam clips. Transfer Bitcoin to wallet immediately to delete files.", "extortion_scam"),
+    ("spam", "VIP Stock Market Signals: Join Sebi-certified analyst WhatsApp channel for 200% guaranteed returns on daily options & pre-IPO allotment.", "investment_scam"),
+    ("spam", "Institutional Block Trading Desk: Open VIP wealth account via Telegram for 400% monthly profit on gold & crypto futures.", "investment_scam"),
+    ("spam", "Apple iCloud Security: Unauthorized sign-in blocked from unknown IP. Confirm Apple ID credentials within 6 hours: http://icloud-account-unlock.xyz/verify", "account_phish"),
+    ("spam", "PayPal Account Restricted: Suspicious transaction flagged. Verify your debit card and billing address immediately: https://paypal-verify-center.club/auth", "account_phish"),
+    ("spam", "Netflix Subscription Hold: Your auto-debit card expired. Update card CVV and billing info within 24 hours: http://netflix-payment-update.site", "account_phish"),
+    ("spam", "UIDAI Aadhaar Alert: Biometric lock triggered due to outdated KYC. Update fingerprint verification at http://uidai-biometric-kyc.top", "fake_kyc"),
+    ("spam", "Aapka bijli connection aaj shaam 8 baje kaat diya jayega. Pichle mahine ka bill update karne ke liye bijli officer 9820112233 par turant call kare.", "hinglish_scam"),
+    ("spam", "Aapka bank khata band hone wala hai. Turant KYC aur PAN card link kare warna netbanking block ho jayegi: http://bank-kyc-hindi.xyz", "hinglish_scam"),
+    ("spam", "Google Pay Cashback Alert: Rs 1,499 reward unlocked. Accept collect request and enter UPI PIN to credit money into bank account.", "upi_fraud"),
+    ("spam", "Bhim UPI Bonus: Claim Rs 3,000 festive cashback by approving payment request with your 6-digit UPI PIN: http://bhim-reward-claim.site", "upi_fraud"),
+]
+
+GLOBAL_HAM_SAMPLES = [
+    ("ham", "Paid Rs 250.00 to Cafe Coffee via PhonePe UPI Transaction ID T2612081422. Bank account updated.", "upi_receipt"),
+    ("ham", "Google Pay: You paid INR 680.00 to Metro Supermarket. UPI Ref No: 432198765432. Check balance in bank app.", "upi_receipt"),
+    ("ham", "Paytm Wallet: Rs 150.00 sent to Ramesh Kirana Store. Transaction successful. Ref 991827364.", "upi_receipt"),
+    ("ham", "USPS Informed Delivery: Package tracking #9205590175547700001234 delivered in mailbox at 11:42 AM. Track details at usps.com.", "postal_tracking"),
+    ("ham", "FedEx Delivery Notification: Shipment #7712908312 has been delivered and signed by Reception. View proof on fedex.com.", "postal_tracking"),
+    ("ham", "FASTag Toll Alert: Rs 110.00 debited at Yamuna Expressway Toll Plaza for vehicle UP16CD5678. Available FASTag balance: Rs 890.00.", "toll_receipt"),
+    ("ham", "NETC FASTag: Toll fee of Rs 65 deducted at Bandra Worli Sea Link on 08-12-26. Current wallet balance Rs 415.20.", "toll_receipt"),
+    ("ham", "Citibank Fraud Alert: Did you attempt a purchase of $412.50 at Target.com on card ending 7712? Reply 1 for YES or 2 for NO.", "bank_fraud_check"),
+    ("ham", "Kotak Bank Alert: INR 1,420.00 spent on Debit Card XX6102 at BigBasket on 08-Dec-26. Avl Bal: INR 65,410.00. If not you, call 18602662666.", "bank_debit"),
+    ("ham", "Microsoft account security code: 591042. Do not share this verification code with anyone.", "auth_otp"),
+    ("ham", "Apple ID Verification Code is: 823914. Do not share it with anyone.", "auth_otp"),
+    ("ham", "Your Amazon refund of Rs 899.00 for Order #171-8291023 has been processed to your source account and will reflect in 2-3 business days.", "ecommerce_refund"),
+    ("ham", "Vistara: Check-in for UK-955 Delhi to Mumbai is now open. Boarding begins 45 minutes before departure.", "travel_flight"),
+    ("ham", "Mahanagar Gas: Monthly gas bill of Rs 785 for BP No 100293812 is generated. Pay on or before 20-Dec-26 via MGL Connect app.", "utility_bill"),
+    ("ham", "HDFC Mutual Fund: Your monthly SIP installment of Rs 5,000 in Flexi Cap Fund has been processed on 05-Dec-26.", "finance_sip"),
+    ("ham", "Reminder: Team retrospective meeting at 4:00 PM today via Zoom. Please update your sprint board items beforehand.", "personal_work"),
 ]
 
 # =====================================================================
@@ -445,6 +489,24 @@ def load_sms_dataset(data_dir: str = "data") -> pd.DataFrame:
             "category": category
         })
 
+    # 4. Augment with diverse global/modern scam & legitimate semantic prototypes
+    for lbl, msg, category in GLOBAL_SCAM_SAMPLES:
+        records.append({
+            "label": lbl,
+            "text": msg,
+            "is_scam": 1,
+            "source": "global_scam_curated",
+            "category": category
+        })
+    for lbl, msg, category in GLOBAL_HAM_SAMPLES:
+        records.append({
+            "label": lbl,
+            "text": msg,
+            "is_scam": 0,
+            "source": "global_ham_curated",
+            "category": category
+        })
+
     # Remove exact duplicate texts
     df = pd.DataFrame(records).drop_duplicates(subset=["text"]).reset_index(drop=True)
     df.to_csv(cleaned_path, index=False, encoding="utf-8")
@@ -503,6 +565,60 @@ def load_url_dataset(data_dir: str = "data") -> pd.DataFrame:
         for path in ["/about", "/help", "/privacy", "/terms", "/search?q=test", "/products/catalog", "/contact"]:
             url_records.append({"url": f"https://www.{domain}{path}", "is_phishing": 0, "source": "synthetic_legitimate"})
 
+    # Additional diverse banking, government, e-commerce, and HTTP legitimate URLs
+    extra_legit_domains = [
+        ("sbi.co.in", ["/personal/home", "/web/personal-banking/loans", "/documents/kyc-guidelines"]),
+        ("kotak.com", ["/en/personal-banking.html", "/en/digital-banking/net-banking.html", "/en/help-center.html"]),
+        ("pnbindia.in", ["/home.aspx", "/internet-banking.html", "/customer-care.html"]),
+        ("axisbank.com", ["/retail/cards", "/bank-smart/internet-banking", "/support"]),
+        ("npci.org.in", ["/what-we-do/upi/product-overview", "/what-we-do/netc-fastag/product-overview"]),
+        ("digilocker.gov.in", ["/web/home", "/web/about", "/web/public/dashboard"]),
+        ("india.gov.in", ["/my-government/schemes", "/topics/finance-taxes"]),
+        ("incometax.gov.in", ["/iec/foportal/help", "/iec/foportal/downloads"]),
+        ("gst.gov.in", ["/help/return", "/newsandupdates"]),
+        ("epfindia.gov.in", ["/site_en/For_Employees.php", "/site_en/index.php"]),
+        ("usps.com", ["/manage/", "/ship/welcome.htm", "/help/missing-mail.htm"]),
+        ("fedex.com", ["/en-us/tracking.html", "/en-in/shipping.html"]),
+        ("paypal.com", ["/us/home", "/in/webapps/mpp/home", "/us/cshelp"]),
+        ("apple.com", ["/support/", "/iphone/", "/icloud/"]),
+        ("netflix.com", ["/browse", "/YourAccount", "/help"]),
+        ("hdfcbank.com", ["/personal/pay/cards", "/personal/need-help/customer-care"]),
+        ("icicibank.com", ["/personal-banking/insta-banking/internet-banking", "/customer-care"]),
+        ("airtel.in", ["/myplan-infinity", "/help-and-support"]),
+        ("jio.com", ["/selfcare/plans/", "/help/home"]),
+        ("python.org", ["/downloads/", "/doc/"]),
+        ("stanford.edu", ["/academics/", "/research/"]),
+        ("usa.gov", ["/scams-and-fraud", "/taxes"]),
+    ]
+    for dom, paths in extra_legit_domains:
+        for p in paths:
+            url_records.append({"url": f"https://www.{dom}{p}", "is_phishing": 0, "source": "curated_legitimate"})
+            url_records.append({"url": f"https://{dom}{p}", "is_phishing": 0, "source": "curated_legitimate"})
+
+    for u in [
+        "http://neverssl.com/", "http://httpforever.com/", "http://www.columbia.edu/cu/computing/",
+        "http://ftp.gnu.org/gnu/", "http://www.apache.org/licenses/", "http://www.ietf.org/rfc.html",
+        "http://tldp.org/HOWTO/", "http://kernel.org/doc/", "http://www.archive.org/web/",
+        "https://netbanking.icicibank.com/", "https://retail.onlinesbi.sbi/", "https://online.citibank.co.in/",
+        "https://netbanking.axisbank.com/portal/", "https://accounts.google.com/signin",
+    ]:
+        url_records.append({"url": u, "is_phishing": 0, "source": "curated_legitimate"})
+
+    for u in [
+        "https://usps-tracking-support-7cng.vip/update", "https://fastrak-toll-notice.xyz/pay",
+        "http://toll-service-gov-pay.top/settle", "https://fastag-kyc-update.site/verify",
+        "http://echallan-parivahan.top/echallan.apk", "https://ebk-update-secure.xyz/login",
+        "https://appleid-verify-support.top/login", "http://paypal-resolution-center.xyz/auth",
+        "https://netflix-billing-renew.top/card", "http://hdfc-pan-link.site/kyc",
+        "https://sbi-yono-reactivate.club/otp", "http://aadhaar-biometric-update.online/auth",
+        "https://ezpass-unpaid-balance.click/invoice", "https://parivahan-echallan-fine.buzz/pay.apk",
+        "http://198.51.100.42:8080/netbanking/login.php", "https://xn--sbi-kyc-9ta.top/verify",
+        "https://bit.ly/urgent-bank-kyc-verify", "https://tinyurl.com/update-pan-card-now",
+        "https://cutt.ly/claim-reward-cashback", "https://rb.gy/electricity-bill-pay-now",
+        "http://tinyurl.com/win-lottery-claim-now", "http://bit.ly/sbi-yono-apk-download",
+    ]:
+        url_records.append({"url": u, "is_phishing": 1, "source": "curated_phishing"})
+
     # 4. Fetch additional public legitimate/phishing sample dataset if available
     raw_url_file = os.path.join(raw_dir, "benchmark_urldata.csv")
     repo_url = "https://raw.githubusercontent.com/shreyagopal/Phishing-Website-Detection-by-Machine-Learning-Techniques/master/DataFiles/5.urldata.csv"
@@ -518,13 +634,32 @@ def load_url_dataset(data_dir: str = "data") -> pd.DataFrame:
         try:
             df_ext = pd.read_csv(raw_url_file)
             if "Domain" in df_ext.columns and "Label" in df_ext.columns:
+                phish_ext_rows = []
+                legit_ext_rows = []
                 for _, r in df_ext.iterrows():
                     domain = str(r["Domain"]).strip()
-                    label = int(r["Label"]) # 1 is phishing, 0 is safe
+                    label = int(r["Label"])  # 1 is phishing, 0 is safe
                     if domain:
-                        scheme = "http://" if label == 1 else "https://"
-                        url_records.append({"url": scheme + domain, "is_phishing": label, "source": "shreya_benchmark"})
-                print(f"[+] Integrated benchmark domains from research dataset.")
+                        # Mix http/https deterministically by domain hash so scheme does not leak label
+                        h = int(hashlib.md5(domain.encode("utf-8")).hexdigest()[:4], 16)
+                        scheme = "https://" if (h % 2 == 0) else "http://"
+                        row = {"url": scheme + domain, "is_phishing": label, "source": "shreya_benchmark"}
+                        if label == 0:
+                            legit_ext_rows.append(row)
+                        else:
+                            phish_ext_rows.append(row)
+                # Keep balanced subset of bare-domain benchmark rows alongside full OpenPhish/curated URLs
+                if legit_ext_rows:
+                    df_lg_sample = pd.DataFrame(legit_ext_rows).drop_duplicates(subset=["url"]).sample(
+                        n=min(120, len(legit_ext_rows)), random_state=42
+                    )
+                    url_records.extend(df_lg_sample.to_dict("records"))
+                if phish_ext_rows:
+                    df_ph_sample = pd.DataFrame(phish_ext_rows).drop_duplicates(subset=["url"]).sample(
+                        n=min(180, len(phish_ext_rows)), random_state=42
+                    )
+                    url_records.extend(df_ph_sample.to_dict("records"))
+                print(f"[+] Integrated de-biased benchmark domains from research dataset.")
         except Exception as e:
             print(f"[!] Benchmark domain parse notice: {e}")
 
